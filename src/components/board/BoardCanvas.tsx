@@ -24,6 +24,7 @@ export function BoardCanvas({
     .filter(Boolean) as string[];
 
   const zoneCols = Math.min(2, board.zones.length) || 1;
+  const scale = board.sizeScale ?? 1;
 
   // Everything about this board — including a large one — is encoded in the
   // URL itself (no backend, by design). A big board can make a QR code that
@@ -73,7 +74,7 @@ export function BoardCanvas({
             <div
               key={i}
               className={i === 0 ? 'font-black leading-tight' : 'font-semibold text-gray-700 leading-tight'}
-              style={{ fontSize: i === 0 ? 30 : 16 }}
+              style={{ fontSize: Math.round((i === 0 ? 30 : 16) * scale) }}
             >
               {t}
             </div>
@@ -85,7 +86,7 @@ export function BoardCanvas({
         >
           {board.zones.map((zone) => {
             const n = zone.cards.length || 1;
-            const fit = fitForCount(n);
+            const fit = fitForCount(n, scale);
             return (
               <div key={zone.id} className="flex flex-col overflow-hidden rounded-2xl border-[3px] border-black bg-white">
                 <div
@@ -94,7 +95,7 @@ export function BoardCanvas({
                 >
                   {(board.languages || []).map((l, i) =>
                     zone.label?.[l] ? (
-                      <div key={l} className={i === 0 ? 'font-black leading-tight' : 'font-bold opacity-85 leading-tight'} style={{ fontSize: i === 0 ? 20 : 14 }}>
+                      <div key={l} className={i === 0 ? 'font-black leading-tight' : 'font-bold opacity-85 leading-tight'} style={{ fontSize: Math.round((i === 0 ? 20 : 14) * scale) }}>
                         {zone.label[l]}
                       </div>
                     ) : null,

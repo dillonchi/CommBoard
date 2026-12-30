@@ -26,6 +26,9 @@ export interface Board {
   languages: string[];
   languageNames?: Record<string, string>;
   zones: Zone[];
+  /** Multiplier on auto-sized text and icons (1 = default). Omitted/older
+   * boards fall back to 1 — see fitForCount() in lib/paper.ts. */
+  sizeScale?: number;
 }
 
 export interface Preset {

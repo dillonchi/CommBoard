@@ -3,9 +3,10 @@ import type { Board } from '@/lib/types';
 import { PRESETS } from '@/lib/presets';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Printer, Share2, Download, Upload, FilePlus2, QrCode, Volume2, Pencil } from 'lucide-react';
+import { Printer, Share2, Download, Upload, FilePlus2, QrCode, Volume2, Pencil, Minus, Plus } from 'lucide-react';
 import { freshFromPreset } from '@/lib/board';
 import { trackEvent } from '@/lib/analytics';
+import { SIZE_SCALE_MIN, SIZE_SCALE_MAX, SIZE_SCALE_STEP, clampSizeScale } from '@/lib/paper';
 
 export function Toolbar({
   board,
@@ -25,6 +26,14 @@ export function Toolbar({
   onToggleShareQR: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const sizeScale = board.sizeScale ?? 1;
+
+  function adjustSize(delta: number) {
+    const next = clampSizeScale(sizeScale + delta);
+    if (next === sizeScale) return;
+    trackEvent('size_scale_changed', { scale: next });
+    setBoard({ ...board, sizeScale: next });
+  }
 
   function loadPreset(id: string) {
     const preset = PRESETS.find((p) => p.id === id);
@@ -80,6 +89,32 @@ export function Toolbar({
       )}
 
       <div className="flex-1" />
+
+      <div className="flex items-center gap-0.5 rounded-md border px-1" title="Make the board's text and icons bigger or smaller">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="px-1.5"
+          onClick={() => adjustSize(-SIZE_SCALE_STEP)}
+          disabled={sizeScale <= SIZE_SCALE_MIN}
+          aria-label="Smaller text and icons"
+        >
+          <Minus />
+        </Button>
+        <span className="w-10 text-center text-xs font-semibold tabular-nums text-gray-600">
+          {Math.round(sizeScale * 100)}%
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="px-1.5"
+          onClick={() => adjustSize(SIZE_SCALE_STEP)}
+          disabled={sizeScale >= SIZE_SCALE_MAX}
+          aria-label="Bigger text and icons"
+        >
+          <Plus />
+        </Button>
+      </div>
 
       <Button
         variant={mode === 'use' ? 'default' : 'outline'}

@@ -26,16 +26,41 @@ export function canvasPx(paperSize: PaperSize, orientation: Orientation) {
   };
 }
 
+// Lowest and highest value the size slider accepts (see SizeControl).
+export const SIZE_SCALE_MIN = 0.7;
+export const SIZE_SCALE_MAX = 1.6;
+export const SIZE_SCALE_STEP = 0.1;
+
+export function clampSizeScale(scale: number): number {
+  return Math.min(SIZE_SCALE_MAX, Math.max(SIZE_SCALE_MIN, scale));
+}
+
 // Auto-sizing heuristic: more cards in a zone -> smaller icons/text, more
 // grid columns. This is a deliberately simple fitting rule, not a true
 // layout solver — very long strings can still overflow a card. See
 // README "Known limitations".
-export function fitForCount(n: number) {
-  if (n <= 4) return { cols: Math.max(1, n), iconPx: 64, font1: 22, font2: 15 };
-  if (n <= 6) return { cols: 3, iconPx: 58, font1: 20, font2: 14 };
-  if (n <= 8) return { cols: 4, iconPx: 52, font1: 18, font2: 13 };
-  if (n <= 12) return { cols: 4, iconPx: 42, font1: 15, font2: 11 };
-  return { cols: 4, iconPx: 34, font1: 12, font2: 9 };
+//
+// `scale` is the user-controlled multiplier from the toolbar's size control
+// (1 = default). Column count never changes with scale — only how big each
+// card's icon and text render within it.
+export function fitForCount(n: number, scale = 1) {
+  const s = clampSizeScale(scale);
+  const base =
+    n <= 4
+      ? { cols: Math.max(1, n), iconPx: 64, font1: 22, font2: 15 }
+      : n <= 6
+        ? { cols: 3, iconPx: 58, font1: 20, font2: 14 }
+        : n <= 8
+          ? { cols: 4, iconPx: 52, font1: 18, font2: 13 }
+          : n <= 12
+            ? { cols: 4, iconPx: 42, font1: 15, font2: 11 }
+            : { cols: 4, iconPx: 34, font1: 12, font2: 9 };
+  return {
+    cols: base.cols,
+    iconPx: Math.round(base.iconPx * s),
+    font1: Math.round(base.font1 * s),
+    font2: Math.round(base.font2 * s),
+  };
 }
 
 // crude WCAG-ish contrast pick: light text on dark backgrounds, dark text on
