@@ -3,7 +3,7 @@ import type { Board } from '@/lib/types';
 import { PRESETS } from '@/lib/presets';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Printer, Share2, Download, Upload, FilePlus2 } from 'lucide-react';
+import { Printer, Share2, Download, Upload, FilePlus2, QrCode, Volume2, Pencil } from 'lucide-react';
 import { freshFromPreset } from '@/lib/board';
 import { trackEvent } from '@/lib/analytics';
 
@@ -11,10 +11,18 @@ export function Toolbar({
   board,
   setBoard,
   onShare,
+  mode,
+  onToggleMode,
+  showShareQR,
+  onToggleShareQR,
 }: {
   board: Board;
   setBoard: (b: Board) => void;
   onShare: () => void;
+  mode: 'edit' | 'use';
+  onToggleMode: () => void;
+  showShareQR: boolean;
+  onToggleShareQR: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -56,54 +64,85 @@ export function Toolbar({
     <div className="no-print flex flex-wrap items-center gap-2 border-b bg-white px-4 py-2.5">
       <div className="font-extrabold text-lg mr-2">🗣️ commboard</div>
 
-      <Select onValueChange={loadPreset}>
-        <SelectTrigger className="w-[220px]">
-          <SelectValue placeholder="Load a template…" />
-        </SelectTrigger>
-        <SelectContent>
-          {PRESETS.map((p) => (
-            <SelectItem key={p.id} value={p.id}>
-              {p.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {mode === 'edit' && (
+        <Select onValueChange={loadPreset}>
+          <SelectTrigger className="w-[220px]">
+            <SelectValue placeholder="Load a template…" />
+          </SelectTrigger>
+          <SelectContent>
+            {PRESETS.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
 
       <div className="flex-1" />
 
       <Button
-        variant="outline"
+        variant={mode === 'use' ? 'default' : 'outline'}
         size="sm"
-        onClick={() => {
-          if (!confirm('Start a new blank board? This replaces what you see now.')) return;
-          setBoard(freshFromPreset(PRESETS.find((p) => p.id === 'blank')!));
-        }}
+        onClick={onToggleMode}
+        title={mode === 'use' ? 'Switch back to editing' : 'Switch to a simple tap-to-hear view for the board user'}
       >
-        <FilePlus2 /> New blank
+        {mode === 'use' ? <Pencil /> : <Volume2 />}
+        {mode === 'use' ? 'Edit this board' : 'Use this board'}
       </Button>
-      <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-        <Upload /> Import JSON
-      </Button>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="application/json"
-        className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) importJSON(f);
-          e.target.value = '';
-        }}
-      />
-      <Button variant="outline" size="sm" onClick={exportJSON}>
-        <Download /> Export JSON
-      </Button>
-      <Button variant="outline" size="sm" onClick={() => window.print()}>
-        <Printer /> Print / Save PDF
-      </Button>
-      <Button size="sm" onClick={onShare}>
-        <Share2 /> Share link
-      </Button>
+
+      {mode === 'edit' && (
+        <>
+          <Button
+            variant={showShareQR ? 'default' : 'outline'}
+            size="sm"
+            onClick={onToggleShareQR}
+            title="Show a QR code (and the link) on the printed board, so it can be scanned open as a live, speakable page"
+          >
+            <QrCode /> QR + link
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              if (!confirm('Start a new blank board? This replaces what you see now.')) return;
+              setBoard(freshFromPreset(PRESETS.find((p) => p.id === 'blank')!));
+            }}
+          >
+            <FilePlus2 /> New blank
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
+            <Upload /> Import JSON
+          </Button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) importJSON(f);
+              e.target.value = '';
+            }}
+          />
+          <Button variant="outline" size="sm" onClick={exportJSON}>
+            <Download /> Export JSON
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              trackEvent('print_clicked');
+              window.print();
+            }}
+          >
+            <Printer /> Print / Save PDF
+          </Button>
+          <Button size="sm" onClick={onShare}>
+            <Share2 /> Share link
+          </Button>
+        </>
+      )}
     </div>
   );
 }

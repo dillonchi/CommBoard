@@ -1,4 +1,4 @@
-import type { Preset } from './types';
+import type { Preset, Zone } from './types';
 
 // Starter templates (presets) for commboard. Each preset is a full board
 // object that the editor can load as a starting point. Anyone can add a
@@ -171,6 +171,70 @@ export const PRESETS: Preset[] = [
             { id: 'm8', blank: true },
           ],
         },
+      ],
+    },
+  },
+];
+
+// Reusable zones you can drop into *any* board, not just the full presets
+// above — "+ Insert zone from library" in the editor. Text is English-only
+// here on purpose: the per-field ✨ translate-suggest button (see
+// src/lib/translate.ts) fills in the board's other languages once inserted,
+// so these only need writing once, in the library, using icons already in
+// the built-in set (src/lib/icons.ts) — nothing new to draw.
+export const ZONE_TEMPLATES: { id: string; name: string; description: string; zone: Zone }[] = [
+  {
+    id: 'pain-scale',
+    name: 'Pain scale',
+    description: 'A 5-point face scale, from no pain to worst pain — the "point at how much it hurts" card most caregiving boards need.',
+    zone: {
+      id: 'pain-scale',
+      label: { en: 'Pain Scale' },
+      color: '#FFE4E6',
+      cards: [
+        { id: 'pain-1', icon: 'mood-smile', bg: '#fff', fg: '#166534', text: { en: 'No pain' } },
+        { id: 'pain-2', icon: 'mood-neutral', bg: '#fff', fg: '#a16207', text: { en: 'A little' } },
+        { id: 'pain-3', icon: 'mood-confused', bg: '#fff', fg: '#c2410c', text: { en: 'Hurts more' } },
+        { id: 'pain-4', icon: 'mood-sad', bg: '#fff', fg: '#b91c1c', text: { en: 'Hurts a lot' } },
+        { id: 'pain-5', icon: 'mood-cry', bg: '#fff', fg: '#881337', text: { en: 'Worst pain' } },
+      ],
+    },
+  },
+  {
+    id: 'medication',
+    name: 'Medication schedule',
+    description: 'Dosing-time cards (morning/afternoon/evening/bedtime) plus a blank card for writing in the specific medicine and dose.',
+    zone: {
+      id: 'medication',
+      label: { en: 'Medication' },
+      color: '#EDE9FE',
+      cards: [
+        { id: 'med-pill', icon: 'pill', bg: '#fff', fg: '#6d28d9', text: { en: 'Medicine' } },
+        { id: 'med-morning', icon: 'sun', bg: '#fff', fg: '#ea580c', text: { en: 'Morning' } },
+        { id: 'med-afternoon', icon: 'sun-2', bg: '#fff', fg: '#ca8a04', text: { en: 'Afternoon' } },
+        { id: 'med-evening', icon: 'sunset', bg: '#fff', fg: '#c2410c', text: { en: 'Evening' } },
+        { id: 'med-bedtime', icon: 'moon', bg: '#fff', fg: '#334155', text: { en: 'Bedtime' } },
+        { id: 'med-blank', blank: true },
+      ],
+    },
+  },
+  {
+    id: 'vitals-symptoms',
+    name: 'Vitals & symptoms',
+    description: 'A symptom checklist — fever, pain, breathing, hydration, fatigue, mobility, hearing — for describing what\u2019s wrong, fast.',
+    zone: {
+      id: 'vitals-symptoms',
+      label: { en: 'Vitals & Symptoms' },
+      color: '#DCFCE7',
+      cards: [
+        { id: 'vit-fever', icon: 'thermometer', bg: '#fff', fg: '#b91c1c', text: { en: 'Fever' } },
+        { id: 'vit-heart', icon: 'heart', bg: '#fff', fg: '#9f1239', text: { en: 'Heart / pulse' } },
+        { id: 'vit-breathing', icon: 'lungs', bg: '#fff', fg: '#0369a1', text: { en: "Trouble breathing" } },
+        { id: 'vit-fluids', icon: 'droplet', bg: '#fff', fg: '#0284c7', text: { en: 'Fluids / drink' } },
+        { id: 'vit-tired', icon: 'zzz', bg: '#fff', fg: '#475569', text: { en: "Tired / can't sleep" } },
+        { id: 'vit-wound', icon: 'bandage', bg: '#fff', fg: '#7c2d12', text: { en: 'Wound / injury' } },
+        { id: 'vit-mobility', icon: 'wheelchair', bg: '#fff', fg: '#334155', text: { en: "Can't walk" } },
+        { id: 'vit-hearing', icon: 'ear', bg: '#fff', fg: '#334155', text: { en: "Can't hear" } },
       ],
     },
   },

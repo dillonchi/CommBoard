@@ -1,14 +1,65 @@
-import type { Board } from '@/lib/types';
+import { useEffect, useState } from 'react';
+import type { Card, Board } from '@/lib/types';
 import { canvasPx, fitForCount, textColorFor } from '@/lib/paper';
 import { IconGlyph } from './IconGlyph';
+import { buildShareURL } from '@/lib/share';
+import { qrDataUrl } from '@/lib/qr';
 
-export function BoardCanvas({ board }: { board: Board }) {
+export function BoardCanvas({
+  board,
+  speakable = false,
+  onSpeakCard,
+  showShareQR = false,
+}: {
+  board: Board;
+  /** Use-mode: cards become tap targets instead of a static print preview. */
+  speakable?: boolean;
+  onSpeakCard?: (card: Card) => void;
+  /** Print a QR code + the raw link in a footer strip (no backend involved — see src/lib/qr.ts). */
+  showShareQR?: boolean;
+}) {
   const { w, h, pageSizeStr } = canvasPx(board.paperSize, board.orientation);
   const titleLines = (board.languages || [])
     .map((l) => board.title?.[l])
     .filter(Boolean) as string[];
 
   const zoneCols = Math.min(2, board.zones.length) || 1;
+
+  // Everything about this board — including a large one — is encoded in the
+  // URL itself (no backend, by design). A big board can make a QR code that
+  // genuinely doesn't fit: QR codes have a hard data ceiling, not just a
+  // "gets harder to scan" soft limit. When that happens we still show the
+  // raw link as plain text, since that always works no matter how long it is.
+  const [shareLink, setShareLink] = useState<{ url: string; qrDataUrl: string | null } | null>(null);
+  useEffect(() => {
+    if (!showShareQR) {
+      setShareLink(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      // Always 'use' mode: scanning the printed QR should open straight
+      // into the big tap-to-hear view, not dump the scanner into the editor.
+      const url = buildShareURL(board, 'use');
+      try {
+        // Lowest error-correction level = maximum data capacity, since a
+        // scannable code at all matters more here than resilience to a torn
+        // corner — and big caregiving boards need every byte of headroom.
+        const dataUrl = await qrDataUrl(url, 'L');
+        if (!cancelled) setShareLink({ url, qrDataUrl: dataUrl });
+      } catch (e) {
+        // Most likely "too big for a QR code" on a large board — expected
+        // sometimes with this project's no-backend design. Still show the
+        // link as text below; just log instead of staying silent.
+        console.warn('commboard: board link is too large for a QR code; showing text link only', e);
+        if (!cancelled) setShareLink({ url, qrDataUrl: null });
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [board, showShareQR]);
 
   return (
     <div id="print-root">
@@ -59,7 +110,23 @@ export function BoardCanvas({ board }: { board: Board }) {
                     ) : (
                       <div
                         key={card.id}
-                        className="flex flex-col items-center justify-center gap-1 rounded-xl border-[2.5px] border-black p-1 text-center min-w-0 min-h-0"
+                        role={speakable ? 'button' : undefined}
+                        tabIndex={speakable ? 0 : undefined}
+                        onClick={speakable ? () => onSpeakCard?.(card) : undefined}
+                        onKeyDown={
+                          speakable
+                            ? (e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  onSpeakCard?.(card);
+                                }
+                              }
+                            : undefined
+                        }
+                        className={
+                          'flex flex-col items-center justify-center gap-1 rounded-xl border-[2.5px] border-black p-1 text-center min-w-0 min-h-0' +
+                          (speakable ? ' cursor-pointer active:scale-95 transition-transform select-none' : '')
+                        }
                         style={{ background: card.bg || '#fff' }}
                       >
                         <IconGlyph icon={card.icon} size={fit.iconPx} color={card.fg || '#111'} />
@@ -82,6 +149,20 @@ export function BoardCanvas({ board }: { board: Board }) {
             );
           })}
         </div>
+        {shareLink && (
+          <div className="flex-none flex items-center gap-2 pt-1">
+            {shareLink.qrDataUrl && (
+              <img src={shareLink.qrDataUrl} alt="QR code linking to the live, speakable version of this board" width={54} height={54} />
+            )}
+            <div className="text-[9px] leading-tight text-gray-600 break-all">
+              {shareLink.qrDataUrl
+                ? 'Scan for the live, tap-to-hear version — or type:'
+                : "This board is too large for a QR code — type this link instead:"}
+              <br />
+              <span className="font-mono">{shareLink.url}</span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -6,6 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ZoneEditor } from './ZoneEditor';
 import { useDragReorder } from '@/lib/useDragReorder';
 import { nextId } from '@/lib/id';
+import { freshZoneFromTemplate } from '@/lib/board';
+import { ZONE_TEMPLATES } from '@/lib/presets';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 
@@ -43,6 +45,7 @@ export function EditorPanel({ board, setBoard }: { board: Board; setBoard: (b: B
 
   const [newLangCode, setNewLangCode] = useState('');
   const [newLangName, setNewLangName] = useState('');
+  const [insertZoneKey, setInsertZoneKey] = useState(0);
 
   function addLanguage() {
     const code = newLangCode.trim();
@@ -148,18 +151,40 @@ export function EditorPanel({ board, setBoard }: { board: Board; setBoard: (b: B
             }}
           />
         ))}
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() =>
-            setBoard({
-              ...board,
-              zones: [...board.zones, { id: nextId(), label: emptyLangMap(), color: '#111111', cards: [] }],
-            })
-          }
-        >
-          + Add zone
-        </Button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              setBoard({
+                ...board,
+                zones: [...board.zones, { id: nextId(), label: emptyLangMap(), color: '#111111', cards: [] }],
+              })
+            }
+          >
+            + Add zone
+          </Button>
+          <Select
+            key={insertZoneKey}
+            onValueChange={(templateId) => {
+              const template = ZONE_TEMPLATES.find((t) => t.id === templateId);
+              if (!template) return;
+              setBoard({ ...board, zones: [...board.zones, freshZoneFromTemplate(template.zone, board.languages)] });
+              setInsertZoneKey((k) => k + 1); // remount so the trigger shows the placeholder again, not the last pick
+            }}
+          >
+            <SelectTrigger className="w-[220px] h-9">
+              <SelectValue placeholder="+ Insert zone from library…" />
+            </SelectTrigger>
+            <SelectContent>
+              {ZONE_TEMPLATES.map((t) => (
+                <SelectItem key={t.id} value={t.id}>
+                  {t.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </section>
     </div>
   );
