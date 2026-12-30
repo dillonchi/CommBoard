@@ -1,0 +1,105 @@
+import { useRef } from 'react';
+import type { Board } from '@/lib/types';
+import { PRESETS } from '@/lib/presets';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Printer, Share2, Download, Upload, FilePlus2 } from 'lucide-react';
+import { freshFromPreset } from '@/lib/board';
+
+export function Toolbar({
+  board,
+  setBoard,
+  onShare,
+}: {
+  board: Board;
+  setBoard: (b: Board) => void;
+  onShare: () => void;
+}) {
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  function loadPreset(id: string) {
+    const preset = PRESETS.find((p) => p.id === id);
+    if (!preset) return;
+    if (!confirm(`Replace the current board with "${preset.name}"? This can't be undone (but an old share link, if you saved one, still works).`)) {
+      return;
+    }
+    setBoard(freshFromPreset(preset));
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(board, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'commboard.json';
+    a.click();
+  }
+
+  function importJSON(file: File) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed || !Array.isArray(parsed.zones)) throw new Error('not a board file');
+        setBoard(parsed);
+      } catch {
+        alert("That doesn't look like a commboard JSON file.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  return (
+    <div className="no-print flex flex-wrap items-center gap-2 border-b bg-white px-4 py-2.5">
+      <div className="font-extrabold text-lg mr-2">🗣️ commboard</div>
+
+      <Select onValueChange={loadPreset}>
+        <SelectTrigger className="w-[220px]">
+          <SelectValue placeholder="Load a template…" />
+        </SelectTrigger>
+        <SelectContent>
+          {PRESETS.map((p) => (
+            <SelectItem key={p.id} value={p.id}>
+              {p.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <div className="flex-1" />
+
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          if (!confirm('Start a new blank board? This replaces what you see now.')) return;
+          setBoard(freshFromPreset(PRESETS.find((p) => p.id === 'blank')!));
+        }}
+      >
+        <FilePlus2 /> New blank
+      </Button>
+      <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
+        <Upload /> Import JSON
+      </Button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="application/json"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) importJSON(f);
+          e.target.value = '';
+        }}
+      />
+      <Button variant="outline" size="sm" onClick={exportJSON}>
+        <Download /> Export JSON
+      </Button>
+      <Button variant="outline" size="sm" onClick={() => window.print()}>
+        <Printer /> Print / Save PDF
+      </Button>
+      <Button size="sm" onClick={onShare}>
+        <Share2 /> Share link
+      </Button>
+    </div>
+  );
+}
