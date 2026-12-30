@@ -110,6 +110,17 @@ locally so you can sanity-check it before deploying.
 4. Deploy. It's a static site once built, so there's nothing else to
    configure.
 
+### Deploying under a subpath (e.g. behind a reverse proxy)
+
+If this app will be served at a path other than the root of its own domain —
+for example `https://experiments.dillonchi.com/commboard/app/`, proxied there
+by a separate gateway Worker — use `npm run build:experiments` (or
+`vite build --base=/your/prefix/`) instead of the plain `npm run build`. That
+sets every emitted asset URL to start with that prefix, so they still resolve
+once a proxy strips the prefix back off before forwarding to this app's own
+Pages origin. The default `npm run build` keeps `base: '/'` and is what you
+want for a normal subdomain or root deployment.
+
 ## Analytics
 
 Off by default — no token, no script, nothing loaded. If you want basic,
