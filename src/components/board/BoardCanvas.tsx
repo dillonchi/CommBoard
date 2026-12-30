@@ -190,7 +190,7 @@ export const BoardCanvas = forwardRef<BoardCanvasHandle, {
       <div
         id="board-canvas-surface"
         className="flex flex-col gap-2.5 p-8 shadow-xl"
-        style={{ width: w, height: h, background: '#FAF9F6' }}
+        style={{ width: w, minHeight: h, background: '#FAF9F6' }}
       >
         <div className="flex flex-col gap-0.5 mb-0.5 relative group/title">
           {board.languages.map((l, i) => {
@@ -229,14 +229,18 @@ export const BoardCanvas = forwardRef<BoardCanvasHandle, {
           )}
         </div>
         <div
-          className="flex-1 grid gap-3 min-h-0"
+          className="flex-1 grid gap-3"
           style={{ gridTemplateColumns: `repeat(${zoneCols}, 1fr)`, gridTemplateRows: `repeat(${Math.ceil(board.zones.length / zoneCols) || 1}, 1fr)` }}
         >
           {board.zones.map((zone, zi) => {
             const n = zone.cards.length || 1;
             const fit = fitForCount(n, scale);
             return (
-              <div key={zone.id} className="flex flex-col overflow-hidden rounded-2xl border-[3px] border-black bg-white">
+              <div
+                key={zone.id}
+                className="flex flex-col overflow-hidden rounded-2xl border-[3px] border-black bg-white"
+                style={{ minHeight: 'min-content' }}
+              >
                 <div
                   className="flex-none border-b-[3px] border-black px-3.5 py-1.5"
                   style={{ background: zone.color || '#111', color: textColorFor(zone.color) }}
@@ -255,10 +259,10 @@ export const BoardCanvas = forwardRef<BoardCanvasHandle, {
                 </div>
                 <div
                   className={cn(
-                    'flex-1 grid gap-1.5 p-2 min-h-0',
+                    'flex-1 grid gap-1.5 p-2',
                     editable && dragOverZoneEnd === zi && 'bg-primary/5 ring-2 ring-inset ring-primary/40',
                   )}
-                  style={{ gridTemplateColumns: `repeat(${fit.cols}, 1fr)` }}
+                  style={{ gridTemplateColumns: `repeat(${fit.cols}, 1fr)`, minHeight: 'min-content' }}
                   onDragOver={editable ? (e) => onZoneEndDragOver(e, zi) : undefined}
                   onDrop={editable ? (e) => onZoneEndDrop(e, zi) : undefined}
                 >

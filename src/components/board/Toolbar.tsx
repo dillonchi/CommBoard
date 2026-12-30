@@ -4,7 +4,7 @@ import { PRESETS } from '@/lib/presets';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  Printer, Share2, Download, Upload, FilePlus2, QrCode, Volume2, Pencil, Minus, Plus,
+  Printer, Share2, Save, Download, FilePlus2, QrCode, Volume2, Pencil, Minus, Plus,
   Loader2, ChevronUp, TriangleAlert,
 } from 'lucide-react';
 import { freshFromPreset } from '@/lib/board';
@@ -12,6 +12,7 @@ import { trackEvent } from '@/lib/analytics';
 import { SIZE_SCALE_MIN, SIZE_SCALE_MAX, SIZE_SCALE_STEP, clampSizeScale } from '@/lib/paper';
 import { langDisplayName } from '@/lib/languageNames';
 import { cn } from '@/lib/utils';
+import { BackupModal } from './BackupModal';
 
 export type EditorMode = 'simple' | 'advanced';
 
@@ -53,6 +54,7 @@ export function Toolbar({
   const fileInput = useRef<HTMLInputElement>(null);
   const sizeScale = board.sizeScale ?? 1;
   const [voiceMissing, setVoiceMissing] = useState(false);
+  const [backupModalOpen, setBackupModalOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -81,12 +83,12 @@ export function Toolbar({
     setBoard(freshFromPreset(preset));
   }
 
-  function exportJSON() {
+  function saveBackup() {
     trackEvent('export_json_clicked');
     const blob = new Blob([JSON.stringify(board, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'commboard.json';
+    a.download = 'commboard-backup.json';
     a.click();
   }
 
@@ -222,8 +224,8 @@ export function Toolbar({
           >
             <FilePlus2 /> New blank
           </Button>
-          <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-            <Upload /> Import JSON
+          <Button variant="outline" size="sm" onClick={() => setBackupModalOpen(true)}>
+            <Save /> Backup
           </Button>
           <input
             ref={fileInput}
@@ -236,9 +238,12 @@ export function Toolbar({
               e.target.value = '';
             }}
           />
-          <Button variant="outline" size="sm" onClick={exportJSON}>
-            <Download /> Export JSON
-          </Button>
+          <BackupModal
+            open={backupModalOpen}
+            onOpenChange={setBackupModalOpen}
+            onSaveBackup={saveBackup}
+            onImportBackup={() => fileInput.current?.click()}
+          />
           <Button
             variant="outline"
             size="sm"

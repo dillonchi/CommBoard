@@ -9,7 +9,7 @@ import { nextId } from '@/lib/id';
 import { freshZoneFromTemplate } from '@/lib/board';
 import { ZONE_TEMPLATES } from '@/lib/presets';
 import { LANG_SCALE_STEP, LANG_SCALE_MIN, LANG_SCALE_MAX, langScaleFor } from '@/lib/paper';
-import { langDisplayName } from '@/lib/languageNames';
+import { langDisplayName, LANG_NAMES } from '@/lib/languageNames';
 import { X, Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 
@@ -45,17 +45,35 @@ export function EditorPanel({ board, setBoard }: { board: Board; setBoard: (b: B
 
   const [newLangCode, setNewLangCode] = useState('');
   const [newLangName, setNewLangName] = useState('');
+  const [langPickerKey, setLangPickerKey] = useState(0);
+  const [customLangOpen, setCustomLangOpen] = useState(false);
   const [insertZoneKey, setInsertZoneKey] = useState(0);
 
-  function addLanguage() {
+  const CUSTOM_LANG = '__custom__';
+  const availableLangOptions = Object.entries(LANG_NAMES).filter(([code]) => !board.languages.includes(code));
+
+  function addLanguageByCode(code: string, name?: string) {
+    if (!code || board.languages.includes(code)) return;
+    const languages = [...board.languages, code];
+    const languageNames = { ...board.languageNames };
+    if (name?.trim()) languageNames[code] = name.trim();
+    setBoard({ ...board, languages, languageNames });
+  }
+  function onLangPick(value: string) {
+    if (value === CUSTOM_LANG) {
+      setCustomLangOpen(true);
+      return;
+    }
+    addLanguageByCode(value, LANG_NAMES[value]);
+    setLangPickerKey((k) => k + 1); // remount so the trigger shows the placeholder again
+  }
+  function addCustomLanguage() {
     const code = newLangCode.trim();
     if (!code) return;
-    const languages = board.languages.includes(code) ? board.languages : [...board.languages, code];
-    const languageNames = { ...board.languageNames };
-    if (newLangName.trim()) languageNames[code] = newLangName.trim();
-    setBoard({ ...board, languages, languageNames });
+    addLanguageByCode(code, newLangName);
     setNewLangCode('');
     setNewLangName('');
+    setCustomLangOpen(false);
   }
   function removeLanguage(code: string) {
     if (board.languages.length <= 1) {
@@ -140,11 +158,27 @@ export function EditorPanel({ board, setBoard }: { board: Board; setBoard: (b: B
             );
           })}
         </div>
-        <div className="flex gap-1.5">
-          <Input className="w-24" placeholder="code, e.g. fr" value={newLangCode} onChange={(e) => setNewLangCode(e.target.value)} />
-          <Input className="flex-1" placeholder="name, e.g. French" value={newLangName} onChange={(e) => setNewLangName(e.target.value)} />
-          <Button size="sm" onClick={addLanguage}>+ Add</Button>
-        </div>
+        <Select key={langPickerKey} onValueChange={onLangPick}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="+ Add a language…" />
+          </SelectTrigger>
+          <SelectContent>
+            {availableLangOptions.map(([code, name]) => (
+              <SelectItem key={code} value={code}>
+                {name}
+              </SelectItem>
+            ))}
+            <SelectItem value={CUSTOM_LANG}>Other / custom…</SelectItem>
+          </SelectContent>
+        </Select>
+        {customLangOpen && (
+          <div className="flex gap-1.5 mt-1.5">
+            <Input className="w-24" placeholder="code, e.g. fr" value={newLangCode} onChange={(e) => setNewLangCode(e.target.value)} />
+            <Input className="flex-1" placeholder="name, e.g. French" value={newLangName} onChange={(e) => setNewLangName(e.target.value)} />
+            <Button size="sm" onClick={addCustomLanguage}>+ Add</Button>
+            <Button size="sm" variant="ghost" onClick={() => setCustomLangOpen(false)}>Cancel</Button>
+          </div>
+        )}
       </section>
 
       <section>

@@ -16,6 +16,13 @@ import { FULL_INCHES, PRINT_MARGIN_IN } from './paper';
 // instead of fighting that dialog, this rasterizes the exact on-screen
 // board and lays it into a correctly-sized PDF page itself: one click, no
 // settings to get right.
+//
+// Pagination: a board's content isn't capped to the chosen paper size — add
+// enough zones or cards and the on-screen board (and this export) simply
+// grows taller than one page's worth. Rather than squeezing that into a
+// single page (which would squash/distort everything) or silently clipping
+// it, this slices the full-height capture into page-sized chunks and adds
+// one PDF page per chunk, at the real selected paper size.
 export async function exportBoardAsPdf(board: Board): Promise<void> {
   const surface = document.getElementById('board-canvas-surface');
   if (!surface) throw new Error('Could not find the board to export.');
@@ -39,8 +46,35 @@ export async function exportBoardAsPdf(board: Board): Promise<void> {
     format: [pageW, pageH],
   });
 
-  const imgData = canvas.toDataURL('image/jpeg', 0.92);
-  doc.addImage(imgData, 'JPEG', PRINT_MARGIN_IN, PRINT_MARGIN_IN, contentW, contentH, undefined, 'FAST');
+  // The captured canvas is exactly `contentW` inches wide (the board's CSS
+  // width is fixed to the paper's content width), whatever its height came
+  // out to — so this ratio gives us pixels-per-inch without needing to know
+  // the capture's device-pixel scale factor.
+  const pxPerIn = canvas.width / contentW;
+  const pageSlicePx = Math.round(contentH * pxPerIn);
+  const pageCount = Math.max(1, Math.ceil(canvas.height / pageSlicePx));
+
+  for (let page = 0; page < pageCount; page++) {
+    const sliceTop = page * pageSlicePx;
+    const sliceHeightPx = Math.min(pageSlicePx, canvas.height - sliceTop);
+    if (sliceHeightPx <= 0) break;
+
+    const sliceCanvas = document.createElement('canvas');
+    sliceCanvas.width = canvas.width;
+    sliceCanvas.height = sliceHeightPx;
+    const ctx = sliceCanvas.getContext('2d');
+    if (!ctx) throw new Error('Could not prepare the PDF page.');
+    // Keep unfilled area (a shorter last page) matching the board's own
+    // background instead of defaulting to transparent-turned-black in the PDF.
+    ctx.fillStyle = '#FAF9F6';
+    ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+    ctx.drawImage(canvas, 0, sliceTop, canvas.width, sliceHeightPx, 0, 0, canvas.width, sliceHeightPx);
+
+    if (page > 0) doc.addPage([pageW, pageH], board.orientation === 'landscape' ? 'landscape' : 'portrait');
+    const imgData = sliceCanvas.toDataURL('image/jpeg', 0.92);
+    const imgHeightIn = sliceHeightPx / pxPerIn;
+    doc.addImage(imgData, 'JPEG', PRINT_MARGIN_IN, PRINT_MARGIN_IN, contentW, imgHeightIn, undefined, 'FAST');
+  }
 
   const title = board.title?.[Object.keys(board.title || {})[0]] || 'commboard';
   const filename = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'commboard';
