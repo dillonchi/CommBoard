@@ -1,5 +1,7 @@
 # commboard
 
+![commboard demo — the editor, simple-mode card editing, Use mode, and PDF export](docs/media/demo.gif)
+
 A free, open-source tool for building print-ready communication boards —
 for caregiving, nonverbal communication (AAC), classrooms, travel, or
 make your own!
