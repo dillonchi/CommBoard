@@ -6,8 +6,9 @@ import { Input } from '@/components/ui/input';
 import { IconGlyph } from './IconGlyph';
 import { IconPicker } from './IconPicker';
 import { nextId } from '@/lib/id';
-import { ArrowUp, ArrowDown, X, Pencil, Square, GripVertical } from 'lucide-react';
+import { ArrowUp, ArrowDown, X, Pencil, Square, GripVertical, Languages, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { suggestTranslation } from '@/lib/translate';
 
 export function CardEditorRow({
   card,
@@ -41,6 +42,24 @@ export function CardEditorRow({
   isDragOver: boolean;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [translating, setTranslating] = useState<string | null>(null);
+  const [suggested, setSuggested] = useState<Record<string, 'on-device' | 'mymemory'>>({});
+
+  const primaryLang = languages[0];
+  const primaryText = card.text?.[primaryLang] || '';
+
+  async function suggest(targetLang: string) {
+    setTranslating(targetLang);
+    try {
+      const result = await suggestTranslation(primaryText, primaryLang, targetLang);
+      if (result) {
+        onChange({ ...card, text: { ...card.text, [targetLang]: result.text } });
+        setSuggested((s) => ({ ...s, [targetLang]: result.source }));
+      }
+    } finally {
+      setTranslating(null);
+    }
+  }
 
   function toggleBlank() {
     if (card.blank) {
@@ -83,13 +102,45 @@ export function CardEditorRow({
 
           <div className="flex-1 flex flex-col gap-1 min-w-0">
             {languages.map((l) => (
-              <Input
-                key={l}
-                className="h-7 text-xs"
-                placeholder={langName(l)}
-                value={card.text?.[l] || ''}
-                onChange={(e) => onChange({ ...card, text: { ...card.text, [l]: e.target.value } })}
-              />
+              <div key={l} className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-1">
+                  <Input
+                    className="h-7 text-xs"
+                    placeholder={langName(l)}
+                    value={card.text?.[l] || ''}
+                    onChange={(e) => {
+                      onChange({ ...card, text: { ...card.text, [l]: e.target.value } });
+                      setSuggested((s) => {
+                        if (!(l in s)) return s;
+                        const next = { ...s };
+                        delete next[l];
+                        return next;
+                      });
+                    }}
+                  />
+                  {l !== primaryLang && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 shrink-0"
+                      title={`Suggest a translation from ${langName(primaryLang)}`}
+                      disabled={!primaryText.trim() || translating === l}
+                      onClick={() => suggest(l)}
+                    >
+                      {translating === l ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Languages className="h-3 w-3" />
+                      )}
+                    </Button>
+                  )}
+                </div>
+                {suggested[l] && (
+                  <p className="text-[10px] leading-tight text-muted-foreground pl-0.5">
+                    Machine-suggested ({suggested[l] === 'on-device' ? 'on-device, offline' : 'MyMemory'}) — please verify
+                  </p>
+                )}
+              </div>
             ))}
           </div>
 

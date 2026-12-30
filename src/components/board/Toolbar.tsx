@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Printer, Share2, Download, Upload, FilePlus2 } from 'lucide-react';
 import { freshFromPreset } from '@/lib/board';
+import { trackEvent } from '@/lib/analytics';
 
 export function Toolbar({
   board,
@@ -23,10 +24,12 @@ export function Toolbar({
     if (!confirm(`Replace the current board with "${preset.name}"? This can't be undone (but an old share link, if you saved one, still works).`)) {
       return;
     }
+    trackEvent('preset_loaded', { preset: id });
     setBoard(freshFromPreset(preset));
   }
 
   function exportJSON() {
+    trackEvent('export_json_clicked');
     const blob = new Blob([JSON.stringify(board, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -40,6 +43,7 @@ export function Toolbar({
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!parsed || !Array.isArray(parsed.zones)) throw new Error('not a board file');
+        trackEvent('import_json_clicked');
         setBoard(parsed);
       } catch {
         alert("That doesn't look like a commboard JSON file.");

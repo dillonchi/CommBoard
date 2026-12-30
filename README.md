@@ -31,10 +31,15 @@ for any pair (or more) of languages, any set of needs, and any icons.
   That's local to *this browser on this device* — it is not a sync
   mechanism and not a backup. **Bookmark or copy your share link** if you
   want to come back to a board later or open it elsewhere.
-- **No accounts, no database, no analytics.** This keeps the project free
-  to host (a static file server is enough) and keeps sensitive boards —
-  which can describe someone's medical needs — out of any server's logs
-  or database entirely.
+- **No accounts, no database.** This keeps the project free to host (a
+  static file server is enough) and keeps sensitive boards — which can
+  describe someone's medical needs — out of any server's logs or database
+  entirely. There is an *optional*, off-by-default analytics snippet (see
+  "Analytics" below) — it only ever sees pageviews and anonymous feature
+  clicks, never board content, and the share link's hash is cleared from
+  the address bar the moment a shared board loads, specifically so no
+  script on the page (analytics included) can ever read sensitive board
+  data out of the URL.
 
 The trade-off: very large or very elaborate boards can make for a long
 URL. That's a deliberate choice for v1; see "Roadmap" below for what a
@@ -85,6 +90,78 @@ locally so you can sanity-check it before deploying.
 4. Deploy. It's a static site once built, so there's nothing else to
    configure.
 
+## Analytics
+
+Off by default — no token, no script, nothing loaded. If you want basic,
+privacy-respecting pageview stats:
+
+1. In the Cloudflare dashboard: **Analytics & Logs → Web Analytics → Add a
+   site**, choose **Manual setup**, and copy the token out of the
+   `data-cf-beacon` snippet it gives you (just the token, not the whole
+   `<script>` tag).
+2. Put it in a `.env` file (copy `.env.example`): `VITE_CF_BEACON_TOKEN=...`.
+3. Rebuild (`npm run build`). `src/lib/analytics.ts` injects the beacon
+   script only when that variable is set.
+
+[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/)
+is free on every plan, doesn't use cookies, and doesn't fingerprint
+visitors by IP or User-Agent. If you deploy on Cloudflare Pages, you may
+also get basic traffic stats automatically at the zone level with zero
+setup — the manual snippet above is only needed for pageviews on a
+non-Cloudflare host, or if you want the counter below as well.
+
+**Being honest about "feature clicks":** plain Cloudflare Web Analytics
+only auto-reports pageviews — it has no event API, so it can't natively
+log "share button clicked" or "preset X loaded". `trackEvent()` in
+`src/lib/analytics.ts` calls those out anyway (never with board content,
+only things like a preset's id or a button name), but it's a no-op unless
+you also wire up one of:
+- **Cloudflare Zaraz** (free, same dashboard) — enable it for your zone
+  and add a trigger on `zaraz.track()`.
+- **[GoatCounter](https://www.goatcounter.com)** instead of Cloudflare Web
+  Analytics — also free, open-source, and supports custom events
+  (`goatcounter.count()`) in the same one-line script, no separate
+  product to configure.
+
+Neither is required — pageviews alone work out of the box once you set a
+token.
+
+## Translation suggestions
+
+Next to each non-primary-language field, a small ✨ button offers a
+machine-translated draft from the board's first language. It is never
+automatic and the result always lands in a plain, editable text box
+labeled "machine-suggested — please verify" — nothing is trusted or
+auto-submitted. See `src/lib/translate.ts`. Two backends, tried in order:
+
+1. **Chrome/Edge's built-in on-device Translator API**
+   (`window.Translator`) — fully local, zero network calls, powered by a
+   model (Gemini Nano) downloaded once to the device. As of this writing
+   it needs **Chrome 138+ or Edge 148+ on desktop**; it is not available
+   in Firefox or Safari, and desktop-only support is what Chrome's own
+   docs state (there are conflicting signs of early Android rollout —
+   worth re-checking Chrome's release notes before relying on it there).
+   The first use per language pair downloads a model, which needs real
+   device storage and a user gesture — this only ever happens from a
+   click, never in the background.
+2. **[MyMemory](https://mymemory.translated.net/)** — used as a fallback
+   when the on-device API isn't available. Free, no signup or API key
+   required, callable directly from the browser (CORS-enabled). The
+   trade-off: it's a live call to a third-party server (so only the one
+   phrase being translated is sent — never the whole board), it has a
+   modest daily rate limit per IP (sources vary: roughly 1,000–5,000
+   words/day anonymously), and translation quality is a mix of
+   human-contributed memory and machine translation — treat it the same
+   as any other draft translation in this project (see "Known
+   limitations" below).
+
+Not used: the public `libretranslate.com` instance now requires a paid
+API key, and self-hosting LibreTranslate would mean standing up a server
+just for this, which cuts against the project's no-backend design. If you
+want a fully private, works-everywhere option, self-hosting LibreTranslate
+and pointing your own fork at it is a reasonable thing to add — see
+Roadmap.
+
 ## Adding icons
 
 Icons live in `src/lib/icons.ts` as a flat `{ key: "<svg path markup>" }`
@@ -114,12 +191,13 @@ will want to get a native/fluent speaker to check it before merging.
 
 ## Known limitations
 
-- **Translation accuracy.** This tool doesn't translate anything for you —
-  every piece of text is typed in by whoever builds the board. Several of
-  the bundled starter templates include translations typed by a
-  non-native speaker as a starting point, flagged as such; treat any
-  translation you didn't write yourself as a draft to verify, especially
-  for medical or safety-critical phrases.
+- **Translation accuracy.** Text is typed in by whoever builds the board,
+  optionally with a machine-translated draft suggestion (see "Translation
+  suggestions" above) to speed that up. Several of the bundled starter
+  templates also include translations typed by a non-native speaker as a
+  starting point, flagged as such. Treat any translation you didn't write
+  or verify yourself — machine-suggested or otherwise — as a draft,
+  especially for medical or safety-critical phrases.
 - **Auto-sizing is a heuristic, not a layout solver.** Icon/text size and
   column count scale off how many cards are in a zone (see `fitForCount`
   in `src/lib/paper.ts`). It works well for the common cases but a zone
@@ -139,6 +217,9 @@ will want to get a native/fluent speaker to check it before merging.
   heuristic).
 - More paper sizes / custom dimensions.
 - RTL language support (Arabic, Hebrew) in the printable layout.
+- An optional, self-hosted LibreTranslate backend as a fully private,
+  works-in-any-browser alternative to the on-device/MyMemory translate
+  suggestions.
 
 ## License
 

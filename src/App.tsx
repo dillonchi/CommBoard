@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Board } from '@/lib/types';
 import { loadInitialBoard } from '@/lib/board';
 import { saveToLocalStorage, buildShareURL } from '@/lib/share';
+import { initAnalytics, trackEvent } from '@/lib/analytics';
 import { Toolbar } from '@/components/board/Toolbar';
 import { EditorPanel } from '@/components/board/EditorPanel';
 import { BoardCanvas } from '@/components/board/BoardCanvas';
@@ -16,10 +17,15 @@ export default function App() {
   const flashTimer = useRef<number | null>(null);
 
   useEffect(() => {
+    initAnalytics();
+  }, []);
+
+  useEffect(() => {
     saveToLocalStorage(board);
   }, [board]);
 
   async function handleShare() {
+    trackEvent('share_clicked');
     const url = buildShareURL(board);
     window.history.replaceState(null, '', url);
     let copied = false;

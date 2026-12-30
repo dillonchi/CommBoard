@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import type { DragEvent } from 'react';
 import type { Zone } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CardEditorRow, blankCard, freshCard } from './CardEditorRow';
 import { useDragReorder } from '@/lib/useDragReorder';
-import { ArrowUp, ArrowDown, X, GripVertical } from 'lucide-react';
+import { ArrowUp, ArrowDown, X, GripVertical, Languages, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { suggestTranslation } from '@/lib/translate';
 
 export function ZoneEditor({
   zone,
@@ -39,6 +41,24 @@ export function ZoneEditor({
   isDragOver: boolean;
 }) {
   const cardDrag = useDragReorder(zone.cards, (next) => onChange({ ...zone, cards: next }));
+  const [translating, setTranslating] = useState<string | null>(null);
+  const [suggested, setSuggested] = useState<Record<string, 'on-device' | 'mymemory'>>({});
+
+  const primaryLang = languages[0];
+  const primaryLabel = zone.label?.[primaryLang] || '';
+
+  async function suggestLabel(targetLang: string) {
+    setTranslating(targetLang);
+    try {
+      const result = await suggestTranslation(primaryLabel, primaryLang, targetLang);
+      if (result) {
+        onChange({ ...zone, label: { ...zone.label, [targetLang]: result.text } });
+        setSuggested((s) => ({ ...s, [targetLang]: result.source }));
+      }
+    } finally {
+      setTranslating(null);
+    }
+  }
 
   function updateCard(index: number, next: typeof zone.cards[number]) {
     const cards = zone.cards.slice();
@@ -70,14 +90,40 @@ export function ZoneEditor({
         />
         <div className="flex-1 flex flex-col gap-1 min-w-0">
           {languages.map((l) => (
-            <Input
-              key={l}
-              className="h-7 text-xs"
-              placeholder={`Zone name (${langName(l)})`}
-              value={zone.label?.[l] || ''}
-              onChange={(e) => onChange({ ...zone, label: { ...zone.label, [l]: e.target.value } })}
-            />
+            <div key={l} className="flex items-center gap-1">
+              <Input
+                className="h-7 text-xs"
+                placeholder={`Zone name (${langName(l)})`}
+                value={zone.label?.[l] || ''}
+                onChange={(e) => {
+                  onChange({ ...zone, label: { ...zone.label, [l]: e.target.value } });
+                  setSuggested((s) => {
+                    if (!(l in s)) return s;
+                    const next = { ...s };
+                    delete next[l];
+                    return next;
+                  });
+                }}
+              />
+              {l !== primaryLang && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6 shrink-0"
+                  title={`Suggest a translation from ${langName(primaryLang)}`}
+                  disabled={!primaryLabel.trim() || translating === l}
+                  onClick={() => suggestLabel(l)}
+                >
+                  {translating === l ? <Loader2 className="h-3 w-3 animate-spin" /> : <Languages className="h-3 w-3" />}
+                </Button>
+              )}
+            </div>
           ))}
+          {Object.keys(suggested).length > 0 && (
+            <p className="text-[10px] leading-tight text-muted-foreground pl-0.5">
+              Machine-suggested translation — please verify
+            </p>
+          )}
         </div>
         <div className="flex flex-col shrink-0">
           <Button variant="ghost" size="icon" className="h-5 w-6" disabled={!canMoveUp} onClick={onMoveUp}>
