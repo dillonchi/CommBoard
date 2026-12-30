@@ -1,8 +1,8 @@
 # commboard
 
 A free, open-source tool for building print-ready communication boards —
-for caregiving, nonverbal communication (AAC), travel, classrooms, or
-anything where pointing at a picture says it faster than talking.
+for caregiving, nonverbal communication (AAC), classrooms, travel, or
+make your own!
 
 Pick a template or start blank, add zones and cards, choose icons from a
 built-in library, write each card's text in as many languages as you need,
