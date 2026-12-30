@@ -35,6 +35,22 @@ export function clampSizeScale(scale: number): number {
   return Math.min(SIZE_SCALE_MAX, Math.max(SIZE_SCALE_MIN, scale));
 }
 
+// Per-language multiplier is looser than the global one (0.6–1.8) since it's
+// meant to correct for one language's script just reading bigger/smaller at
+// the same point size (e.g. CJK vs. Latin), on top of whatever the global
+// slider already set.
+export const LANG_SCALE_MIN = 0.6;
+export const LANG_SCALE_MAX = 1.8;
+export const LANG_SCALE_STEP = 0.1;
+
+export function clampLangScale(scale: number): number {
+  return Math.min(LANG_SCALE_MAX, Math.max(LANG_SCALE_MIN, scale));
+}
+
+export function langScaleFor(board: { sizeScalePerLang?: Record<string, number> }, lang: string): number {
+  return clampLangScale(board.sizeScalePerLang?.[lang] ?? 1);
+}
+
 // Auto-sizing heuristic: more cards in a zone -> smaller icons/text, more
 // grid columns. This is a deliberately simple fitting rule, not a true
 // layout solver — very long strings can still overflow a card. See

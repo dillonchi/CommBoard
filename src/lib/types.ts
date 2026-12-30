@@ -29,6 +29,10 @@ export interface Board {
   /** Multiplier on auto-sized text and icons (1 = default). Omitted/older
    * boards fall back to 1 — see fitForCount() in lib/paper.ts. */
   sizeScale?: number;
+  /** Per-language multiplier on top of sizeScale (1 = default), keyed by
+   * language code — e.g. make Chinese text bigger than Indonesian at the
+   * same overall size. Omitted/missing languages fall back to 1. */
+  sizeScalePerLang?: Record<string, number>;
 }
 
 export interface Preset {

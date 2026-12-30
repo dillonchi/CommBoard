@@ -1,12 +1,19 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Board } from '@/lib/types';
 import { PRESETS } from '@/lib/presets';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Printer, Share2, Download, Upload, FilePlus2, QrCode, Volume2, Pencil, Minus, Plus } from 'lucide-react';
+import {
+  Printer, Share2, Download, Upload, FilePlus2, QrCode, Volume2, Pencil, Minus, Plus,
+  Loader2, ChevronUp, TriangleAlert,
+} from 'lucide-react';
 import { freshFromPreset } from '@/lib/board';
 import { trackEvent } from '@/lib/analytics';
 import { SIZE_SCALE_MIN, SIZE_SCALE_MAX, SIZE_SCALE_STEP, clampSizeScale } from '@/lib/paper';
+import { langDisplayName } from '@/lib/languageNames';
+import { cn } from '@/lib/utils';
+
+export type EditorMode = 'simple' | 'advanced';
 
 export function Toolbar({
   board,
@@ -16,6 +23,15 @@ export function Toolbar({
   onToggleMode,
   showShareQR,
   onToggleShareQR,
+  editorMode,
+  onEditorModeChange,
+  onHideToolbar,
+  onSavePdf,
+  exportingPdf,
+  onPrint,
+  speakLang,
+  onSpeakLangChange,
+  hasVoiceFor,
 }: {
   board: Board;
   setBoard: (b: Board) => void;
@@ -24,9 +40,29 @@ export function Toolbar({
   onToggleMode: () => void;
   showShareQR: boolean;
   onToggleShareQR: () => void;
+  editorMode: EditorMode;
+  onEditorModeChange: (m: EditorMode) => void;
+  onHideToolbar: () => void;
+  onSavePdf: () => void;
+  exportingPdf: boolean;
+  onPrint: () => void;
+  speakLang: string;
+  onSpeakLangChange: (lang: string) => void;
+  hasVoiceFor: (lang: string) => Promise<boolean>;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const sizeScale = board.sizeScale ?? 1;
+  const [voiceMissing, setVoiceMissing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    hasVoiceFor(speakLang).then((ok) => {
+      if (!cancelled) setVoiceMissing(!ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [speakLang, hasVoiceFor]);
 
   function adjustSize(delta: number) {
     const next = clampSizeScale(sizeScale + delta);
@@ -74,21 +110,61 @@ export function Toolbar({
       <div className="font-extrabold text-lg mr-2">🗣️ commboard</div>
 
       {mode === 'edit' && (
-        <Select onValueChange={loadPreset}>
-          <SelectTrigger className="w-[220px]">
-            <SelectValue placeholder="Load a template…" />
-          </SelectTrigger>
-          <SelectContent>
-            {PRESETS.map((p) => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.name}
-              </SelectItem>
+        <>
+          <Select onValueChange={loadPreset}>
+            <SelectTrigger className="w-[220px]">
+              <SelectValue placeholder="Load a template…" />
+            </SelectTrigger>
+            <SelectContent>
+              {PRESETS.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <div className="flex items-center rounded-md border p-0.5" title="Simple: edit cards right on the board. Advanced: adds the full sidebar (zone colors, zone management, languages).">
+            {(['simple', 'advanced'] as const).map((m) => (
+              <button
+                key={m}
+                className={cn(
+                  'px-2.5 py-1 rounded text-xs font-semibold capitalize transition-colors',
+                  editorMode === m ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent',
+                )}
+                onClick={() => onEditorModeChange(m)}
+              >
+                {m}
+              </button>
             ))}
-          </SelectContent>
-        </Select>
+          </div>
+        </>
       )}
 
       <div className="flex-1" />
+
+      {mode === 'use' && board.languages.length > 1 && (
+        <div className="flex items-center gap-1" title="Which configured language this board speaks aloud">
+          <Volume2 className="h-3.5 w-3.5 text-muted-foreground" />
+          <Select value={speakLang} onValueChange={onSpeakLangChange}>
+            <SelectTrigger className="w-[160px] h-8 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {board.languages.map((l) => (
+                <SelectItem key={l} value={l}>
+                  {langDisplayName(board, l)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {voiceMissing && (
+            <span title={`This device doesn't seem to have a voice installed for ${langDisplayName(board, speakLang)} — try a different language above.`}>
+              <TriangleAlert className="h-3.5 w-3.5 text-amber-600" />
+            </span>
+          )}
+        </div>
+      )}
 
       <div className="flex items-center gap-0.5 rounded-md border px-1" title="Make the board's text and icons bigger or smaller">
         <Button
@@ -166,18 +242,25 @@ export function Toolbar({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => {
-              trackEvent('print_clicked');
-              window.print();
-            }}
+            className="px-2"
+            onClick={onPrint}
+            title={'Open your browser\'s own print dialog (for sending to a physical printer). For a PDF file, use "Save PDF" instead — it needs no dialog settings.'}
           >
-            <Printer /> Print / Save PDF
+            <Printer />
+          </Button>
+          <Button size="sm" onClick={onSavePdf} disabled={exportingPdf} title="Generates the PDF directly — no print-dialog settings to get right">
+            {exportingPdf ? <Loader2 className="animate-spin" /> : <Download />}
+            {exportingPdf ? 'Saving…' : 'Save PDF'}
           </Button>
           <Button size="sm" onClick={onShare}>
             <Share2 /> Share link
           </Button>
         </>
       )}
+
+      <Button variant="ghost" size="sm" className="px-1.5 text-muted-foreground" onClick={onHideToolbar} title="Hide this toolbar">
+        <ChevronUp />
+      </Button>
     </div>
   );
 }

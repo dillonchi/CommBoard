@@ -8,18 +8,18 @@ import { useDragReorder } from '@/lib/useDragReorder';
 import { nextId } from '@/lib/id';
 import { freshZoneFromTemplate } from '@/lib/board';
 import { ZONE_TEMPLATES } from '@/lib/presets';
-import { X } from 'lucide-react';
+import { LANG_SCALE_STEP, LANG_SCALE_MIN, LANG_SCALE_MAX, langScaleFor } from '@/lib/paper';
+import { langDisplayName } from '@/lib/languageNames';
+import { X, Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 
-const LANG_NAMES: Record<string, string> = {
-  en: 'English', es: 'Spanish', fr: 'French', de: 'German', it: 'Italian',
-  pt: 'Portuguese', ru: 'Russian', ar: 'Arabic', hi: 'Hindi', th: 'Thai',
-  vi: 'Vietnamese', tl: 'Tagalog', ja: 'Japanese', ko: 'Korean',
-  'zh-Hant': 'Chinese (Traditional)', 'zh-Hans': 'Chinese (Simplified)', id: 'Indonesian',
-};
-
 export function EditorPanel({ board, setBoard }: { board: Board; setBoard: (b: Board) => void }) {
-  const langName = (code: string) => board.languageNames?.[code] || LANG_NAMES[code] || code;
+  const langName = (code: string) => langDisplayName(board, code);
+
+  function setLangScale(code: string, value: number) {
+    const clamped = Math.min(LANG_SCALE_MAX, Math.max(LANG_SCALE_MIN, value));
+    setBoard({ ...board, sizeScalePerLang: { ...board.sizeScalePerLang, [code]: clamped } });
+  }
 
   const zoneDrag = useDragReorder(board.zones, (next) => setBoard({ ...board, zones: next }));
 
@@ -110,15 +110,35 @@ export function EditorPanel({ board, setBoard }: { board: Board; setBoard: (b: B
 
       <section>
         <h3 className="text-sm font-semibold mb-1.5">Languages</h3>
-        <div className="flex flex-wrap gap-1.5 mb-2">
-          {board.languages.map((l) => (
-            <span key={l} className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-semibold pl-2.5 pr-1 py-1">
-              {langName(l)}
-              <button onClick={() => removeLanguage(l)} className="text-indigo-600 hover:text-indigo-900 px-0.5">
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))}
+        <div className="space-y-1.5 mb-2">
+          {board.languages.map((l) => {
+            const langScale = langScaleFor(board, l);
+            return (
+              <div key={l} className="flex items-center gap-1.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-semibold pl-2.5 pr-1 py-1">
+                <span className="flex-1 truncate">{langName(l)}</span>
+                <div className="flex items-center gap-0.5 rounded border border-indigo-200 bg-white px-0.5" title={`Text size for ${langName(l)} only, on top of the board's overall size`}>
+                  <button
+                    className="px-1 text-indigo-700 hover:text-indigo-900 disabled:opacity-40"
+                    onClick={() => setLangScale(l, langScale - LANG_SCALE_STEP)}
+                    disabled={langScale <= LANG_SCALE_MIN}
+                  >
+                    <Minus className="h-3 w-3" />
+                  </button>
+                  <span className="w-8 text-center tabular-nums">{Math.round(langScale * 100)}%</span>
+                  <button
+                    className="px-1 text-indigo-700 hover:text-indigo-900 disabled:opacity-40"
+                    onClick={() => setLangScale(l, langScale + LANG_SCALE_STEP)}
+                    disabled={langScale >= LANG_SCALE_MAX}
+                  >
+                    <Plus className="h-3 w-3" />
+                  </button>
+                </div>
+                <button onClick={() => removeLanguage(l)} className="text-indigo-600 hover:text-indigo-900 px-0.5" title="Remove language">
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            );
+          })}
         </div>
         <div className="flex gap-1.5">
           <Input className="w-24" placeholder="code, e.g. fr" value={newLangCode} onChange={(e) => setNewLangCode(e.target.value)} />
