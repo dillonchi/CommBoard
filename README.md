@@ -42,8 +42,14 @@ for any pair (or more) of languages, any set of needs, and any icons.
   data out of the URL.
 
 The trade-off: very large or very elaborate boards can make for a long
-URL. That's a deliberate choice for v1; see "Roadmap" below for what a
-backend (for short links) would add and why it's optional.
+URL — long enough that **the QR code feature (below) can fail outright
+for a big board**, not just look denser. That's confirmed behavior, not
+a theoretical worry: a realistic multi-zone caregiving board can exceed
+what a QR code can physically hold. The project still doesn't use a
+backend to work around this (a short-link service means board content —
+sometimes medical needs — touching a database somewhere), and the app
+falls back to printing the plain-text link instead. See "Known
+limitations" and "Roadmap" for the trade-offs of changing this.
 
 ## Features
 
@@ -60,6 +66,20 @@ backend (for short links) would add and why it's optional.
 - Print / Save-as-PDF straight from the browser — no server round-trip
 - Import/export as a plain `.json` file, if you'd rather manage boards as
   files than links
+- **Use mode**: a "Use this board" toggle swaps the editor for a large,
+  simplified tap-to-hear view — tapping a card speaks its text out loud
+  using the browser's built-in, fully local text-to-speech (no network
+  call, no backend). A link can point straight into this view (that's
+  what the printed QR code does) so the board's actual user never sees
+  the editor.
+- **QR + link**: prints a QR code of the share link (generated entirely
+  in your browser — see "How it works") plus the raw link as text, so
+  the board can be scanned open on a phone. Falls back to text-only if
+  the board's too big for a QR code to hold (see above).
+- **Zone library**: "+ Insert zone from library" drops a ready-made Pain
+  Scale, Medication Schedule, or Vitals & Symptoms zone into any board,
+  built from icons already in the set — see "Adding zone templates"
+  below to add more.
 
 ## Tech stack
 
@@ -189,6 +209,18 @@ Templates live in `src/lib/presets.ts` as plain `Board` objects (see
 a translation you're not fluent in, please say so in the PR — reviewers
 will want to get a native/fluent speaker to check it before merging.
 
+## Adding zone templates (the "+ Insert zone from library" list)
+
+Smaller than a full preset: a single zone you can drop into *any* board.
+These live in `ZONE_TEMPLATES` in `src/lib/presets.ts` (next to `PRESETS`)
+as a `{ id, name, description, zone: Zone }` object. Write the `text` in
+English only — when a zone template is inserted, every field for the
+board's *other* languages is created blank and ready for the per-field ✨
+translate-suggest button, so there's no need to pre-translate a template
+into every language anyone might use it in. Build it from icons already
+in `src/lib/icons.ts` where you can; only add a new icon (see "Adding
+icons" above) if nothing existing fits.
+
 ## Known limitations
 
 - **Translation accuracy.** Text is typed in by whoever builds the board,
@@ -204,8 +236,18 @@ will want to get a native/fluent speaker to check it before merging.
   with many cards *and* long text in a less-compact language can still
   overflow its box. Previewing with "Print / Save PDF" before actually
   printing is the way to catch this.
-- **Long boards make long share links.** Everything is in the URL; there's
-  no server-side short-link option yet (see Roadmap).
+- **Long boards make long share links — and can break the QR code
+  entirely.** Everything is in the URL, and QR codes have a hard data
+  ceiling (not just a "gets denser" soft limit). Past a certain board
+  size, "QR + link" can't generate a QR code at all and falls back to
+  printing the raw link as text only. There's no server-side short-link
+  option to work around this yet (see Roadmap) — by design, so sensitive
+  board content never has to touch a database just to get a shorter URL.
+- **Text-to-speech and translation depend on the device/browser.** Use
+  mode's tap-to-hear relies on the browser's built-in `speechSynthesis` —
+  available almost everywhere, but voice quality and language coverage
+  vary by OS/browser. See "Translation suggestions" above for the
+  on-device/MyMemory trade-offs for translation specifically.
 
 ## Roadmap / ideas for contributors
 
