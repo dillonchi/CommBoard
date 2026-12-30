@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from 're
 import type { DragEvent } from 'react';
 import type { Card, Board, Zone } from '@/lib/types';
 import { canvasPx, fitForCount, textColorFor, langScaleFor } from '@/lib/paper';
+import { langDisplayName } from '@/lib/languageNames';
 import { IconGlyph } from './IconGlyph';
 import { buildShareURL } from '@/lib/share';
 import { qrDataUrl } from '@/lib/qr';
@@ -43,7 +44,7 @@ export const BoardCanvas = forwardRef<BoardCanvasHandle, {
 
   const zoneCols = Math.min(2, board.zones.length) || 1;
   const scale = board.sizeScale ?? 1;
-  const name = langName || ((l: string) => board.languageNames?.[l] || l);
+  const name = langName || ((l: string) => langDisplayName(board, l));
 
   // --- editor chrome state (only meaningful when editable) ---
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
