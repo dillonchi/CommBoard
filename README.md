@@ -10,14 +10,16 @@ then print it (or save as PDF) at Letter, A4 or Tabloid size. When you're
 done, click **Share link** — your whole board is encoded into the URL, so
 the link itself *is* the save file.
 
-**Live demo:** _(fill in once deployed — see "Deploy to Cloudflare Pages" below)_
+**Live demo:** https://experiments.dillonchi.com/commboard/app/
 
 ## Why this exists
 
-This started as a one-off: a print-ready board for a Mandarin-speaking
-grandparent and an Indonesian-speaking caregiver to understand each other
-without a shared language. It generalizes that into a tool anyone can use
-for any pair (or more) of languages, any set of needs, and any icons.
+I was visiting my grandparents and watched them struggle to tell us, and
+the staff helping care for them, what they needed. I looked for a tool to
+build a printable, bilingual board for them and couldn't find one that
+was actually easy to customize — so I built one. It's since generalized
+into a tool anyone can use for any number of languages, any set of needs,
+and any icons.
 
 ## How it works (no backend, on purpose)
 
